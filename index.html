@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>衣间 · AI 私人衣橱</title>
+
+  <!-- PWA & iOS Add-to-Home-Screen Support -->
+  <meta name="theme-color" content="#FAF7F2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="衣间" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/jpeg" href="./assets/app-icon.jpg" />
+  <link rel="apple-touch-icon" href="./assets/app-icon.jpg" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./assets/app-icon.jpg" alt="衣间" class="brand-icon" />
+        <div>
+          <h1 class="brand-title">衣间</h1>
+          <p id="header-weather" class="brand-sub">正在获取马来西亚天气...</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-install-pwa" class="icon-pill hidden" title="添加到主屏幕">＋主屏</button>
+        <button id="btn-open-buycheck" class="icon-btn" title="买前询问">🛍️</button>
+        <button id="btn-open-settings" class="icon-btn" title="设置与 API Key">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Main Scroll Area -->
+    <main class="main-content">
+
+      <!-- ============ TAB 1: 我的衣柜 ============ -->
+      <section id="tab-wardrobe" class="tab-panel active">
+        <div class="hero-card weather-card">
+          <div class="weather-left">
+            <span id="w-icon" class="weather-emoji">🌦️</span>
+            <div>
+              <div class="weather-line">
+                <strong id="w-temp">--°C</strong>
+                <span id="w-season-badge" class="badge badge-sage">雨季</span>
+              </div>
+              <p id="w-desc" class="muted small">加载中...</p>
+            </div>
+          </div>
+          <button id="btn-quick-today" class="btn btn-primary btn-sm">✨ 今日搭一套</button>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-open-camera" class="btn btn-dark flex-1">
+            <span>📸</span> 连拍录衣服
+          </button>
+          <button id="btn-pick-files" class="btn btn-outline flex-1">
+            <span>🖼️</span> 相册多选
+          </button>
+          <input id="file-wardrobe-multi" type="file" accept="image/*" multiple class="hidden" />
+        </div>
+
+        <div class="wardrobe-toolbar">
+          <div id="cat-chips" class="chip-scroll">
+            <button class="chip active" data-cat="全部">全部 <span class="chip-cnt">0</span></button>
+            <button class="chip" data-cat="上衣">上衣 <span class="chip-cnt">0</span></button>
+            <button class="chip" data-cat="下装">下装 <span class="chip-cnt">0</span></button>
+            <button class="chip" data-cat="外套">外套 <span class="chip-cnt">0</span></button>
+            <button class="chip" data-cat="鞋子">鞋子 <span class="chip-cnt">0</span></button>
+            <button class="chip" data-cat="配饰">配饰 <span class="chip-cnt">0</span></button>
+          </div>
+        </div>
+
+        <!-- Quick Gap Notice -->
+        <div id="wardrobe-gap-banner" class="gap-banner hidden">
+          <span>📋 缺口清单有 <strong id="gap-count-inline">0</strong> 件待补齐配饰/单品</span>
+          <button id="btn-jump-gaps" class="link-btn">查看 →</button>
+        </div>
+
+        <div id="wardrobe-grid" class="garment-grid"></div>
+        <div id="wardrobe-empty" class="empty-state">
+          <div class="empty-icon">🧺</div>
+          <h3>不用一次录满整个衣柜</h3>
+          <p>顺手连拍当季常穿的二三十件，删掉拍错的，一键处理成<strong>纯白底哑光平铺图</strong>并按分类存好。</p>
+          <button id="btn-empty-camera" class="btn btn-primary mt-12">开始连拍第一批</button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: 穿搭图鉴 ============ -->
+      <section id="tab-lookbook" class="tab-panel">
+        <div class="panel-card">
+          <div class="card-head-row">
+            <div>
+              <h2 class="section-title">生成一套搭配</h2>
+              <p class="muted small">根据马来西亚天气 · 节日 · 场合，直接为你配好一整套</p>
+            </div>
+          </div>
+          <div class="form-grid-2 mt-8">
+            <label class="field">
+              <span>温度 (°C)</span>
+              <input id="lb-temp" type="number" min="15" max="40" value="28" />
+            </label>
+            <label class="field">
+              <span>天气</span>
+              <select id="lb-rain">
+                <option value="auto">跟随实时天气</option>
+                <option value="rain">雨季 / 阵雨</option>
+                <option value="dry">夏天 / 晴热</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>场合</span>
+              <select id="lb-occasion"></select>
+            </label>
+            <label class="field">
+              <span>节日</span>
+              <select id="lb-festival"></select>
+            </label>
+          </div>
+          <button id="btn-generate-outfit" class="btn btn-primary btn-block mt-12">✨ 直接配好一整套并存入图鉴</button>
+        </div>
+
+        <div class="section-divider">
+          <h3 class="section-sub">穿搭卡片（左右滑动看上身图）</h3>
+          <span id="lookbook-count" class="muted small">0 套</span>
+        </div>
+
+        <div id="lookbook-list" class="lookbook-list"></div>
+        <div id="lookbook-empty" class="empty-state">
+          <div class="empty-icon">📖</div>
+          <h3>图鉴还空着呢</h3>
+          <p>每套搭配一张卡片：封面是<strong>麻布背景单品展示图</strong>（左外套裤子 / 右内搭鞋帽，无文字无模特），左滑第二张是<strong>你本人的模特上身图</strong>。</p>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: 傲娇暖心助手 ============ -->
+      <section id="tab-chat" class="tab-panel chat-panel">
+        <div class="chat-quick-bar">
+          <button class="qchip" data-prompt="今天28度下雨上班穿什么">今天穿什么</button>
+          <button class="qchip" data-prompt="我身高160 体重52 胸围84 腰围65 臀围90 肩宽38 鞋码37">更新身材</button>
+          <button class="qchip" data-prompt="帮我记一条规则：以后不要给我搭露腰的衣服">教新规则</button>
+          <button class="qchip" id="qchip-buycheck">🛍️ 买前咨询</button>
+        </div>
+        <div id="chat-messages" class="chat-messages"></div>
+        <div class="chat-composer-wrap">
+          <div id="chat-attach-preview" class="chat-attach-preview hidden">
+            <img id="chat-attach-img" alt="preview" />
+            <button id="btn-clear-chat-img" class="attach-remove">×</button>
+            <input id="chat-attach-price" type="number" placeholder="价格 RM (可选)" class="attach-price" />
+          </div>
+          <div class="chat-composer">
+            <button id="btn-chat-photo" class="icon-btn" title="发衣服/截图">📷</button>
+            <input id="file-chat-photo" type="file" accept="image/*" class="hidden" />
+            <textarea id="chat-input" rows="1" placeholder="问穿搭、改身材、拍新衣服问划不划算…"></textarea>
+            <button id="btn-chat-send" class="btn btn-primary btn-send">发送</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4: 穿搭灵感 ============ -->
+      <section id="tab-inspo" class="tab-panel">
+        <div class="action-row">
+          <button id="btn-add-inspo" class="btn btn-primary flex-1">✨ 上传好看的穿搭截图</button>
+          <input id="file-inspo-multi" type="file" accept="image/*" multiple class="hidden" />
+        </div>
+        <p class="muted small mt-8 mb-12">保存你喜欢的穿搭参考图，助手会自动学习里面的风格、配色和叠穿比例，以后帮你搭配时用上。</p>
+        <div id="inspo-grid" class="inspo-grid"></div>
+        <div id="inspo-empty" class="empty-state">
+          <div class="empty-icon">💡</div>
+          <h3>存下你的审美灵感</h3>
+          <p>刷到喜欢的穿搭截图就丢进来，我会记住你的口味。</p>
+        </div>
+      </section>
+
+      <!-- ============ TAB 5: 我的（模特卡/背景/身材/规则/缺口） ============ -->
+      <section id="tab-profile" class="tab-panel">
+        <!-- Model Card & Background -->
+        <div class="panel-card">
+          <h2 class="section-title">内置模特与家居背景</h2>
+          <p class="muted small mt-4">上传你本人的模特卡后，所有上身图都严格用<strong>你的脸和真实身材比例</strong>，绝不换成通用高瘦模特。</p>
+          <div id="model-status-pill" class="status-pill mt-8">当前使用：默认亚洲女生形象（可随时替换）</div>
+
+          <div class="model-slots mt-12">
+            <label class="slot-card" data-slot="front">
+              <img id="slot-img-front" src="./assets/default-model.jpg" alt="正面全身" />
+              <span class="slot-label">正面全身</span>
+              <input type="file" accept="image/*" data-model-slot="front" class="hidden" />
+            </label>
+            <label class="slot-card" data-slot="side">
+              <div id="slot-ph-side" class="slot-placeholder">＋<br/>侧面全身</div>
+              <img id="slot-img-side" class="hidden" alt="侧面全身" />
+              <span class="slot-label">侧面全身</span>
+              <input type="file" accept="image/*" data-model-slot="side" class="hidden" />
+            </label>
+            <label class="slot-card" data-slot="back">
+              <div id="slot-ph-back" class="slot-placeholder">＋<br/>背面全身</div>
+              <img id="slot-img-back" class="hidden" alt="背面全身" />
+              <span class="slot-label">背面全身</span>
+              <input type="file" accept="image/*" data-model-slot="back" class="hidden" />
+            </label>
+            <label class="slot-card" data-slot="face">
+              <div id="slot-ph-face" class="slot-placeholder">＋<br/>脸部特写</div>
+              <img id="slot-img-face" class="hidden" alt="脸部特写" />
+              <span class="slot-label">脸部特写</span>
+              <input type="file" accept="image/*" data-model-slot="face" class="hidden" />
+            </label>
+          </div>
+
+          <div class="bg-row mt-12">
+            <img id="bg-preview" src="./assets/default-bg.jpg" alt="家居玻璃门背景" class="bg-thumb" />
+            <div class="flex-1">
+              <div class="strong small">默认家居玻璃门背景</div>
+              <p class="muted xsmall mt-4">没有上传自定义背景时，一直沿用这张。</p>
+              <div class="row-gap mt-8">
+                <label class="btn btn-outline btn-xs">
+                  替换我的背景
+                  <input id="file-custom-bg" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="btn-reset-bg" class="btn btn-ghost btn-xs hidden">恢复默认</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Body Measurements -->
+        <div class="panel-card mt-12">
+          <div class="card-head-row">
+            <h2 class="section-title">身材资料</h2>
+            <span class="muted xsmall">也可在聊天里直接说更新</span>
+          </div>
+          <div class="form-grid-3 mt-12">
+            <label class="field"><span>身高 (cm)</span><input id="pf-height" type="number" /></label>
+            <label class="field"><span>体重 (kg)</span><input id="pf-weight" type="number" step="0.1" /></label>
+            <label class="field"><span>胸围 Bust</span><input id="pf-bust" type="number" /></label>
+            <label class="field"><span>腰围 Waist</span><input id="pf-waist" type="number" /></label>
+            <label class="field"><span>臀围 Hips</span><input id="pf-hips" type="number" /></label>
+            <label class="field"><span>肩宽 (cm)</span><input id="pf-shoulder" type="number" /></label>
+          </div>
+          <div class="form-grid-2 mt-8">
+            <label class="field"><span>鞋码 Shoes</span><input id="pf-shoe" type="text" placeholder="如 37 (EU)" /></label>
+            <label class="field"><span>所在城市</span><select id="pf-city"></select></label>
+          </div>
+          <label class="field mt-8">
+            <span>体型 / 穿着备注</span>
+            <input id="pf-notes" type="text" placeholder="例如：梨形身材、冷气房怕冷" />
+          </label>
+          <button id="btn-save-profile" class="btn btn-primary btn-block mt-12">保存身材与城市设置</button>
+        </div>
+
+        <!-- Gap List -->
+        <div id="section-gaps" class="panel-card mt-12">
+          <div class="card-head-row">
+            <h2 class="section-title">缺口清单</h2>
+            <button id="btn-add-gap-manual" class="btn btn-outline btn-xs">＋ 手动添加</button>
+          </div>
+          <p class="muted xsmall mt-4">效果图中用到但你衣柜里没有的配饰/单品都会记在这里，绝不会误当成你已有的。</p>
+          <div id="gap-list" class="simple-list mt-8"></div>
+        </div>
+
+        <!-- Styling Rules -->
+        <div class="panel-card mt-12">
+          <div class="card-head-row">
+            <h2 class="section-title">搭配规则库</h2>
+            <button id="btn-add-rule-manual" class="btn btn-outline btn-xs">＋ 新增规则</button>
+          </div>
+          <p class="muted xsmall mt-4">你每次纠正我，都会提炼成新规则自动记住。</p>
+          <div id="rule-list" class="simple-list mt-8"></div>
+        </div>
+
+        <!-- Backup & Info -->
+        <div class="panel-card mt-12">
+          <h2 class="section-title">数据与主屏幕安装</h2>
+          <p class="muted xsmall mt-4">所有照片和记录保存在你的设备本地（IndexedDB），不会丢。换手机前可导出备份。</p>
+          <div class="action-row mt-12">
+            <button id="btn-export-backup" class="btn btn-outline flex-1 btn-sm">导出备份 JSON</button>
+            <label class="btn btn-outline flex-1 btn-sm" style="text-align:center;">
+              导入备份
+              <input id="file-import-backup" type="file" accept="application/json" class="hidden" />
+            </label>
+          </div>
+          <p class="muted xsmall mt-12">
+            <strong>📱 保留为手机桌面 Icon：</strong><br/>
+            • <strong>iPhone Safari</strong>：点底部分享按钮 →「添加到主屏幕」<br/>
+            • <strong>Android Chrome</strong>：点右上角菜单 →「安装应用 / 添加到主屏幕」
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tabbar">
+      <button class="tab-btn active" data-tab="wardrobe">
+        <span class="tab-ico">🧥</span><span>衣柜</span>
+      </button>
+      <button class="tab-btn" data-tab="lookbook">
+        <span class="tab-ico">📖</span><span>图鉴</span>
+      </button>
+      <button class="tab-btn tab-btn-center" data-tab="chat">
+        <span class="tab-ico-bubble">💬</span><span>助手</span>
+      </button>
+      <button class="tab-btn" data-tab="inspo">
+        <span class="tab-ico">💡</span><span>灵感</span>
+      </button>
+      <button class="tab-btn" data-tab="profile">
+        <span class="tab-ico">👤</span><span>我的</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============ MODAL: 连拍相机窗口 ============ -->
+  <div id="modal-camera" class="modal hidden">
+    <div class="camera-shell">
+      <div class="camera-top">
+        <button id="btn-cam-close" class="cam-pill">关闭</button>
+        <span id="cam-count" class="cam-pill">已拍 0 张</span>
+        <button id="btn-cam-done" class="cam-pill cam-pill-accent">去预览</button>
+      </div>
+      <div class="camera-view-wrap">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <div id="cam-flash" class="cam-flash"></div>
+        <div id="cam-fallback" class="cam-fallback hidden">
+          <p>当前浏览器/环境无法直接打开摄像头<br/>（手机端需 HTTPS 或点击下方原生连拍/多选）</p>
+          <button id="btn-cam-fallback-pick" class="btn btn-primary mt-12">打开系统相机 / 相册多选</button>
+        </div>
+      </div>
+      <div id="cam-strip" class="cam-strip"></div>
+      <div class="camera-bottom">
+        <button id="btn-cam-album" class="cam-side-btn">相册</button>
+        <button id="btn-cam-shutter" class="shutter-btn" aria-label="拍照"></button>
+        <button id="btn-cam-finish" class="cam-side-btn">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: 批量预览与逐张保存进度 ============ -->
+  <div id="modal-batch" class="modal hidden">
+    <div class="sheet sheet-full">
+      <div class="sheet-head">
+        <h3>上传前预览（<span id="batch-total">0</span> 张）</h3>
+        <button id="btn-batch-close" class="icon-btn">×</button>
+      </div>
+      <p class="muted small">点×删掉拍错的，可先改分类。点一键保存后会逐张生成<strong>纯白底哑光平铺图</strong>并显示进度。</p>
+
+      <div id="batch-progress-box" class="progress-box hidden">
+        <div class="progress-text">
+          <span id="batch-prog-label">准备中...</span>
+          <strong id="batch-prog-num">0/0</strong>
+        </div>
+        <div class="progress-track">
+          <div id="batch-prog-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="batch-list" class="batch-list mt-12"></div>
+
+      <div class="sheet-foot">
+        <button id="btn-batch-add-more" class="btn btn-outline">再拍几张</button>
+        <button id="btn-batch-save" class="btn btn-primary flex-1">一键保存全部</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: 单品详情 / 编辑 / AI重新平铺 ============ -->
+  <div id="modal-garment" class="modal hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3>单品详情</h3>
+        <button id="btn-gd-close" class="icon-btn">×</button>
+      </div>
+      <div class="gd-image-toggle">
+        <img id="gd-img" alt="garment" />
+        <div class="gd-switch">
+          <button id="btn-gd-view-flat" class="mini-pill active">电商平铺图</button>
+          <button id="btn-gd-view-orig" class="mini-pill">原始照片</button>
+        </div>
+        <span id="gd-mode-badge" class="gd-badge">本地平铺</span>
+      </div>
+      <div class="form-grid-2 mt-12">
+        <label class="field"><span>名称</span><input id="gd-name" type="text" /></label>
+        <label class="field">
+          <span>分类</span>
+          <select id="gd-cat">
+            <option>上衣</option><option>下装</option><option>外套</option><option>鞋子</option><option>配饰</option>
+          </select>
+        </label>
+        <label class="field"><span>颜色</span><input id="gd-color" type="text" placeholder="如 奶油白/黑/雾蓝" /></label>
+        <label class="field"><span>风格</span><input id="gd-style" type="text" placeholder="简约/通勤/休闲" /></label>
+        <label class="field">
+          <span>厚度</span>
+          <select id="gd-thickness">
+            <option>轻薄</option><option>适中</option><option>偏厚</option>
+          </select>
+        </label>
+        <label class="field"><span>价格 (RM)</span><input id="gd-price" type="number" placeholder="可选" /></label>
+      </div>
+      <div class="action-row mt-12">
+        <button id="btn-gd-regen" class="btn btn-outline flex-1 btn-sm">✨ AI 精修平铺图</button>
+        <button id="btn-gd-worn" class="btn btn-outline btn-sm">＋1 穿次</button>
+      </div>
+      <div class="sheet-foot">
+        <button id="btn-gd-delete" class="btn btn-danger-soft">删除</button>
+        <button id="btn-gd-save" class="btn btn-primary flex-1">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: 买前询问 ============ -->
+  <div id="modal-buycheck" class="modal hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3>🛍️ 买前问问我</h3>
+        <button id="btn-bc-close" class="icon-btn">×</button>
+      </div>
+      <p class="muted small">在外面逛街拍一张发我，我帮你查<strong>有没有重复、好不好搭、这个 RM 价格划不划算</strong>。</p>
+      <label class="bc-upload mt-12">
+        <img id="bc-img-preview" class="hidden" alt="shopping item" />
+        <div id="bc-img-ph">📷 点击拍照或选图</div>
+        <input id="file-bc-img" type="file" accept="image/*" class="hidden" />
+      </label>
+      <div class="form-grid-2 mt-12">
+        <label class="field">
+          <span>品类</span>
+          <select id="bc-cat">
+            <option>上衣</option><option>下装</option><option>外套</option><option>鞋子</option><option>配饰</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>价格 (RM)</span>
+          <input id="bc-price" type="number" placeholder="如 129" />
+        </label>
+      </div>
+      <label class="field mt-8">
+        <span>补充说明（材质/颜色/犹豫点）</span>
+        <input id="bc-note" type="text" placeholder="比如：想买来通勤穿，不知道会不会太闷" />
+      </label>
+      <button id="btn-bc-submit" class="btn btn-primary btn-block mt-12">帮我鉴定一下！</button>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: 设置 & API Key ============ -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="sheet sheet-full">
+      <div class="sheet-head">
+        <h3>⚙️ AI 引擎与设置</h3>
+        <button id="btn-set-close" class="icon-btn">×</button>
+      </div>
+      <p class="muted small">你手头的 Gemini / Claude / ChatGPT Key 都可以直接填进来（仅保存在你本机浏览器里，不经过任何第三方服务器）。</p>
+
+      <label class="field mt-12">
+        <span>默认聊天与搭配推理模型</span>
+        <select id="set-provider">
+          <option value="gemini">Google Gemini（推荐：可同时生平铺图与上身图）</option>
+          <option value="claude">Anthropic Claude（文字/审美推理超强）</option>
+          <option value="openai">OpenAI ChatGPT</option>
+        </select>
+      </label>
+
+      <div class="panel-inset mt-12">
+        <h4 class="small strong">Google Gemini（推荐必填，负责平铺图 & 模特上身图）</h4>
+        <label class="field mt-8"><span>Gemini API Key</span><input id="set-gemini-key" type="password" placeholder="AIza..." /></label>
+        <div class="form-grid-2 mt-8">
+          <label class="field"><span>文本/视觉模型</span><input id="set-gemini-text" type="text" /></label>
+          <label class="field"><span>图像生成模型</span><input id="set-gemini-img" type="text" /></label>
+        </div>
+      </div>
+
+      <div class="panel-inset mt-12">
+        <h4 class="small strong">Anthropic Claude（可选）</h4>
+        <label class="field mt-8"><span>Claude API Key</span><input id="set-claude-key" type="password" placeholder="sk-ant-..." /></label>
+        <label class="field mt-8"><span>模型 ID</span><input id="set-claude-model" type="text" /></label>
+      </div>
+
+      <div class="panel-inset mt-12">
+        <h4 class="small strong">OpenAI ChatGPT（可选）</h4>
+        <label class="field mt-8"><span>OpenAI API Key</span><input id="set-openai-key" type="password" placeholder="sk-..." /></label>
+        <label class="field mt-8"><span>模型 ID</span><input id="set-openai-model" type="text" /></label>
+      </div>
+
+      <label class="toggle-row mt-12">
+        <span>上传衣服时自动调用 AI 生成电商平铺图</span>
+        <input id="set-auto-flat" type="checkbox" />
+      </label>
+      <label class="toggle-row mt-8">
+        <span>上传灵感截图时自动分析风格</span>
+        <input id="set-auto-inspo" type="checkbox" />
+      </label>
+
+      <div class="sheet-foot">
+        <button id="btn-set-save" class="btn btn-primary btn-block">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
