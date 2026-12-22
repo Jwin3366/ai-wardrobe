@@ -1,0 +1,5 @@
+# Local Windows helper scripts (not needed for GitHub Pages)
+*.bat
+*.ps1
+.DS_Store
+Thumbs.db
